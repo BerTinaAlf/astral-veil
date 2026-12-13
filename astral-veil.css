@@ -1,0 +1,105 @@
+#astral-veil {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-index-canvas, 0) + 2);
+  overflow: hidden;
+  pointer-events: auto;
+  user-select: none;
+  background: #070d15;
+  color: #ffefd2;
+  animation: av-arrive 300ms ease-out both;
+}
+
+#astral-veil:not(.av-manual) { --av-bottom: 110px; }
+#astral-veil.av-manual::after { background: none; }
+
+#astral-veil > canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: av-arrive 360ms ease-out both;
+}
+
+#astral-veil > canvas.av-impulses { animation: none; }
+
+#astral-veil::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, #040910ed, #040910a8 var(--av-bottom), transparent 39%),
+              radial-gradient(ellipse at center, transparent 54%, #03071080 100%);
+}
+
+#astral-veil .av-caption {
+  position: absolute;
+  bottom: var(--av-bottom, 110px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, 53%);
+  z-index: 1;
+  text-align: center;
+  text-shadow: 0 2px 5px #000, 0 0 14px #000;
+}
+
+#astral-veil .av-title {
+  font: 500 30px/1.3 "Signika", "Noto Serif SC", "SimSun", serif;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+#astral-veil .av-status {
+  margin: 6px 0 15px;
+  font: 14px/1.4 "Signika", "Microsoft YaHei", sans-serif;
+  color: #d1dfea;
+}
+
+#astral-veil .av-track {
+  position: relative;
+  height: 2px;
+  background: #eadbbb4a;
+}
+
+#astral-veil .av-track::before,
+#astral-veil .av-track::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border: 1px solid #dfc899;
+  box-sizing: content-box;
+  transform: rotate(45deg);
+}
+
+#astral-veil .av-track::before { left: -14px; }
+#astral-veil .av-track::after { right: -14px; }
+
+#astral-veil .av-fill {
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, #b48952, #ffdfa2 79%, #fff9ed);
+  box-shadow: 0 0 8px #ffcd7caa;
+  transition: transform 180ms ease;
+}
+
+#astral-veil.av-leaving {
+  pointer-events: none;
+  animation: av-arrive 300ms ease-out both, av-depart 420ms ease-in-out 160ms forwards;
+}
+
+#notifications .astral-veil-progress { visibility: hidden; }
+
+@keyframes av-arrive { from { opacity: 0; } to { opacity: 1; } }
+@keyframes av-depart { to { opacity: 0; } }
+
+@media (max-height: 680px), (max-width: 800px) {
+  #astral-veil .av-title { font-size: 22px; }
+  #astral-veil .av-status { margin: 4px 0 10px; }
+}
