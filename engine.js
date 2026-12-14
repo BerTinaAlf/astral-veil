@@ -115,9 +115,9 @@ async function decode(url) {
 
 
 // Only one artwork is resident, either on screen or prepared for the next change.
-export function createEngine(canvas, fail) {
+export function createEngine(canvas, fail, onFirstFrame) {
   surface = canvas;
-  let entry, active, frame, deadline, start, burstAt, view;
+  let entry, active, frame, deadline, start, burstAt, view, drewFrame;
 
   function clear() {
     if (frame !== undefined) cancelAnimationFrame(frame);
@@ -179,6 +179,10 @@ export function createEngine(canvas, fail) {
       if (now >= deadline - .5) {
         const energy = 2.5 * Math.exp(-Math.max(0, now - burstAt) * .0026);
         draw(entry.art, entry.textures, (now - start) * .00052, energy, view);
+        if (!drewFrame) {
+          drewFrame = true;
+          onFirstFrame(active);
+        }
         deadline = (now - deadline > 1000 / 60 ? now : deadline) + 1000 / 60;
       }
       frame = requestAnimationFrame(tick);
@@ -200,6 +204,7 @@ export function createEngine(canvas, fail) {
       }
       if (type === "play") {
         active = id;
+        drewFrame = false;
         view = size;
         start = performance.now();
         burstAt = -Infinity;

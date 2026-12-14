@@ -26,6 +26,10 @@ function canvas() {
   return el;
 }
 
+function firstFrame(id) {
+  if (playing?.id === id) playing.onFirstFrame();
+}
+
 function fallback(reason) {
   console.warn("Astral Veil | Using local rendering", reason);
   worker?.terminate();
@@ -36,7 +40,7 @@ function fallback(reason) {
   send = createEngine(surface, (id, error) => {
     console.warn("Astral Veil | Unable to render", error);
     if (playing && playing.id === id) playing.fail();
-  });
+  }, firstFrame);
   if (playing) send(playing.command);
 }
 
@@ -47,7 +51,10 @@ function initialize() {
     try {
       worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
       worker.onerror = event => fallback(event.message);
-      worker.onmessage = ({data}) => fallback(data.reason);
+      worker.onmessage = ({ data }) => {
+        if (data.type === "first-frame") firstFrame(data.id);
+        else fallback(data.reason);
+      };
       const offscreen = surface.transferControlToOffscreen();
       worker.postMessage({ canvas: offscreen }, [offscreen]);
       send = message => worker.postMessage(message);
@@ -74,7 +81,7 @@ export function chooseArtwork(name) {
   return { name };
 }
 
-export function animate(container, { name }, onFailure) {
+export function animate(container, { name }, onFailure, onFirstFrame) {
   initialize();
   const id = ++sequence;
   const size = layout(name);
@@ -128,7 +135,7 @@ export function animate(container, { name }, onFailure) {
     surface.remove();
     ctx?.canvas.remove();
   }
-  playing = { id, command, fail() { stop(); onFailure(); } };
+  playing = { id, command, onFirstFrame, fail() { stop(); onFailure(); } };
   container.prepend(surface);
   container.addEventListener("pointerdown", burst);
   window.addEventListener("resize", resize);

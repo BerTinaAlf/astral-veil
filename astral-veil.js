@@ -3,6 +3,10 @@ import { artworks } from "./artworks.js";
 
 const MODULE = "astral-veil";
 const SETTING = "sharedArtwork";
+const ARRIVAL_MS = 360;
+const MIN_FRAME_MS = 250;
+const FIRST_FRAME_TIMEOUT_MS = 1000;
+const MAP_REVEAL_TIMEOUT_MS = 15000;
 let current;
 let prefetchTimer;
 let pending = Promise.resolve();
@@ -61,6 +65,7 @@ function close() {
   clearInterval(current.monitor);
   clearTimeout(current.timeout);
   clearTimeout(current.dismiss);
+  cancelAnimationFrame(current.revealFrame);
   current.notification?.classList.remove("astral-veil-progress");
   current.stop();
   current.root.remove();
@@ -111,13 +116,16 @@ function begin(board, scene, sharedName = "") {
   document.body.append(root);
   clearTimeout(prefetchTimer);
   const artwork = chooseArtwork(sharedName || undefined);
-  const stop = animate(root, artwork, () => {
+  const veil = { root, manual, name: artwork.name, board, scene, mountedAt: performance.now() };
+  current = veil;
+  veil.stop = animate(root, artwork, () => {
     if (manual && current?.root === root) {
       close();
       ui.notifications.warn("星辰帷幕 | 星空渲染失败，请检查 WebGL 2 和模组资源。");
-    }
+    } else veil.renderFailed = true;
+  }, () => {
+    veil.firstFrameAt = performance.now();
   });
-  current = { root, stop, manual, name: artwork.name, board, scene };
   if (manual) {
     root.classList.add("av-manual");
     return;
@@ -143,9 +151,23 @@ function begin(board, scene, sharedName = "") {
 }
 
 function finish(board) {
-  if (!current || current.manual || board.scene !== current.scene || current.dismiss) return;
+  const veil = current;
+  if (!veil || veil.manual || board.scene !== veil.scene || veil.revealFrame !== undefined) return;
+  clearInterval(veil.monitor);
   advance(1);
-  fadeOut();
+  const readyAt = performance.now();
+  function reveal(now) {
+    if (current !== veil) return;
+    // v14 can report canvasReady before its Region callbacks and scene transition finish.
+    const mapReady = !board.loading && board.root?.visible !== false;
+    const frameVisible = veil.firstFrameAt === undefined
+      ? veil.renderFailed || now - readyAt >= FIRST_FRAME_TIMEOUT_MS
+      : now - veil.firstFrameAt >= MIN_FRAME_MS;
+    if (now - readyAt >= MAP_REVEAL_TIMEOUT_MS ||
+        (mapReady && frameVisible && now - veil.mountedAt >= ARRIVAL_MS)) fadeOut();
+    else veil.revealFrame = requestAnimationFrame(reveal);
+  }
+  veil.revealFrame = requestAnimationFrame(reveal);
 }
 
 function fadeOut() {
