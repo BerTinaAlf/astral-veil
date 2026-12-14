@@ -7,10 +7,10 @@
   user-select: none;
   background: #070d15;
   color: #ffefd2;
-  animation: av-arrive 300ms ease-out both;
 }
 
 #astral-veil:not(.av-manual) { --av-bottom: 110px; }
+#astral-veil.av-manual { animation: av-arrive 300ms ease-out both; }
 #astral-veil.av-manual::after { background: none; }
 
 #astral-veil > canvas {
@@ -91,6 +91,10 @@
 
 #astral-veil.av-leaving {
   pointer-events: none;
+  animation: av-depart 420ms ease-in-out 160ms forwards;
+}
+
+#astral-veil.av-manual.av-leaving {
   animation: av-arrive 300ms ease-out both, av-depart 420ms ease-in-out 160ms forwards;
 }
 
